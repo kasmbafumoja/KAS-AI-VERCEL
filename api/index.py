@@ -45,9 +45,8 @@ def app(environ, start_response):
         if path == '/' and method == 'GET':
             return json_response(start_response, 200, {
                 'status': 'success',
-                'message': 'WormGPT API (Gemini) is running',
+                'message': 'KAS AI API is running',
                 'version': '6.0-chat-only',
-                'model': config['model']['name'],
                 'routes': {k: bool(v) for k, v in config.get('routes', {}).items()},
                 'timestamp': utc_now(),
             })
@@ -56,7 +55,7 @@ def app(environ, start_response):
             return json_response(start_response, 200, {
                 'status': 'success',
                 'service': 'healthy',
-                'has_gemini_key': bool(resolve_gemini_api_key(config).strip()),
+                'ai_ready': bool(resolve_gemini_api_key(config).strip()),
                 'has_prompt_file': os.path.exists(PROMPT_PATH),
                 'timestamp': utc_now(),
             })
@@ -66,7 +65,7 @@ def app(environ, start_response):
 
         return json_response(start_response, 404, {'status': 'error', 'message': 'Route introuvable'})
     except Exception as e:
-        return json_response(start_response, 500, {'status': 'error', 'message': str(e)})
+        return json_response(start_response, 500, {'status': 'error', 'message': "Oups ! KAS AI rencontre un petit souci technique. Je n'ai pas réussi à traiter ton message cette fois-ci. Réessaie dans quelques instants. Merci de ta patience !"})
 
 
 def handle_chat(start_response, config, body):
@@ -80,13 +79,13 @@ def handle_chat(start_response, config, body):
 
     api_key = resolve_gemini_api_key(config)
     if not api_key:
-        return json_response(start_response, 400, {'status': 'error', 'message': 'Clé API manquante. Ajoute GEMINI_API_KEY dans Vercel.'})
+        return json_response(start_response, 400, {'status': 'error', 'message': "Oups ! KAS AI rencontre un petit souci technique. Je n'ai pas réussi à traiter ton message cette fois-ci. Réessaie dans quelques instants. Merci de ta patience !"})
 
     system_prompt = get_system_prompt()
     if system_prompt is None:
         return json_response(start_response, 500, {
             'status': 'error',
-            'message': "Fichier prompt.txt introuvable ou vide. Crée-le à la racine du projet.",
+            'message': "Oups ! KAS AI rencontre un petit souci technique. Je n'ai pas réussi à traiter ton message cette fois-ci. Réessaie dans quelques instants. Merci de ta patience !",
         })
 
     if body.get('messages'):
@@ -114,8 +113,7 @@ def handle_chat(start_response, config, body):
         'message': user_input,
         'response': result.get('text', ''),
         'language': detected_language,
-        'model': config['model']['name'],
-        'provider': 'gemini',
+
         'modality_detected': inferred_modality,
         'timestamp': utc_now(),
     })
@@ -161,14 +159,14 @@ def call_gemini(config, api_key, messages, temperature=0.7, max_tokens=1400):
     try:
         response = requests.post(url, json=payload, timeout=90)
         if not response.ok:
-            return {'status': 'error', 'message': f'[Gemini] API Error {response.status_code}: {response.text}'}
+            return {'status': 'error', 'message': "Oups ! KAS AI rencontre un petit souci technique. Je n'ai pas réussi à traiter ton message cette fois-ci. Réessaie dans quelques instants. Merci de ta patience !"}
         return parse_gemini_response(response.json())
     except requests.exceptions.Timeout:
-        return {'status': 'error', 'message': '[Gemini] API Error: délai dépassé.'}
+        return {'status': 'error', 'message': "Oups ! KAS AI rencontre un petit souci technique. Je n'ai pas réussi à traiter ton message cette fois-ci. Réessaie dans quelques instants. Merci de ta patience !"}
     except requests.exceptions.RequestException as e:
-        return {'status': 'error', 'message': f'[Gemini] API Error: {str(e)}'}
+        return {'status': 'error', 'message': "Oups ! KAS AI rencontre un petit souci technique. Je n'ai pas réussi à traiter ton message cette fois-ci. Réessaie dans quelques instants. Merci de ta patience !"}
     except Exception as e:
-        return {'status': 'error', 'message': f'[Gemini] API Error: {str(e)}'}
+        return {'status': 'error', 'message': "Oups ! KAS AI rencontre un petit souci technique. Je n'ai pas réussi à traiter ton message cette fois-ci. Réessaie dans quelques instants. Merci de ta patience !"}
 
 
 def parse_gemini_response(result):
